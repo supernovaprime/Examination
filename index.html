@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Korean Hanok - A-Frame</title>
+    <script src="script/aframe.js"></script>
+    <script src="script/camera-height-control.js"></script>
+    <script src="swimming-pool.js"></script>
+</head>
+<body>
+    <a-scene background="color: #ECECEC" renderer="antialias: true; colorManagement: true;">
+        <a-assets>
+            <a-asset-item id="hanok-model" src="models/a_fusion_korean_house_-_hanok.glb"></a-asset-item>
+            <img id="grass-texture" src="texture/gazon_007_Room_Entity_Material_baseColor.jpeg">
+        </a-assets>
+
+        <!-- Floor Plane -->
+        <a-plane position="0 0 -3" rotation="-90 0 0" width="180" height="180" src="#grass-texture" repeat="10 10"></a-plane>
+
+        <!-- Model -->
+        <a-entity gltf-model="#hanok-model" position="0 0 -5" scale="3 3 3"></a-entity>
+
+        <!-- Swimming Pool -->
+        <a-entity id="swimming-pool-entity"
+                  position="-10 4.8  20"
+                  rotation="0 90 0"
+                  scale="1.5 1.5 1.5"
+                  swimming-pool="width:6; length:12; depth:1.4; chairCount:5; waterOpacity:0.88"
+                  pool-ripples="poolWidth:6; poolLength:12; count:20"
+                  pool-lane-lines="poolWidth:6; poolLength:12; depth:1.4; lanes:3">
+        </a-entity>
+
+        <!-- Camera -->
+        <a-camera position="10 10 45" look-controls wasd-controls camera-height-control></a-camera>
+
+        <!-- Lighting -->
+        <a-light type="ambient" color="#BBB"></a-light>
+        <a-light type="directional" position="2 4 3" intensity="1.5"></a-light>
+    </a-scene>
+</body>
+</html>
