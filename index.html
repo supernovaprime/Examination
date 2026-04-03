@@ -4,19 +4,492 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Korean Hanok - A-Frame</title>
+    <style>
+        /* Info Modal */
+        #info-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #0d1f0d 0%, #1a3a1a 40%, #152e15 70%, #0d1f0d 100%);
+            animation: fadeIn 0.6s ease-out;
+        }
+        #info-modal.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.6s ease-out, visibility 0.6s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .modal-card {
+            background: linear-gradient(160deg, #2a4a2a 0%, #1e361e 50%, #2a4a2a 100%);
+            border: 1px solid rgba(240, 230, 204, 0.2);
+            border-radius: 16px;
+            padding: 40px 48px;
+            max-width: 520px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 0 40px rgba(126,200,227,0.08);
+            animation: slideUp 0.7s ease-out;
+            text-align: left;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(40px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .modal-card .header-icon {
+            font-size: 2.8rem;
+            text-align: center;
+            margin-bottom: 0.2em;
+        }
+        .modal-card h1 {
+            font-family: 'Georgia', serif;
+            color: #f0e6cc;
+            font-size: 1.6rem;
+            text-align: center;
+            margin: 0 0 0.15em 0;
+            letter-spacing: 0.08em;
+            text-shadow: 0 2px 6px rgba(0,0,0,0.4);
+        }
+        .modal-card .tagline {
+            font-family: 'Georgia', serif;
+            color: #7ec8e3;
+            font-size: 0.85rem;
+            text-align: center;
+            letter-spacing: 0.25em;
+            text-transform: uppercase;
+            margin-bottom: 1.8em;
+            font-style: italic;
+        }
+        .modal-card .divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(240,230,204,0.3), transparent);
+            margin-bottom: 1.5em;
+        }
+        .modal-card .detail-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            padding: 0.5em 0;
+            border-bottom: 1px solid rgba(240,230,204,0.06);
+        }
+        .modal-card .detail-row:last-of-type {
+            border-bottom: none;
+        }
+        .modal-card .detail-label {
+            font-family: 'Georgia', serif;
+            color: #a8c49a;
+            font-size: 0.78rem;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            white-space: nowrap;
+            margin-right: 1em;
+        }
+        .modal-card .detail-value {
+            font-family: 'Georgia', serif;
+            color: #f0e6cc;
+            font-size: 0.95rem;
+            text-align: right;
+            letter-spacing: 0.03em;
+        }
+        .modal-card .scene-features {
+            margin-top: 1.5em;
+            padding: 1em 1.2em;
+            background: rgba(0,0,0,0.15);
+            border-radius: 8px;
+        }
+        .modal-card .scene-features h3 {
+            font-family: 'Georgia', serif;
+            color: #7ec8e3;
+            font-size: 0.75rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            margin: 0 0 0.6em 0;
+        }
+        .modal-card .scene-features ul {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.35em;
+        }
+        .modal-card .scene-features li {
+            font-family: 'Georgia', serif;
+            color: #c8b89a;
+            font-size: 0.78rem;
+            padding-left: 1.2em;
+            position: relative;
+            line-height: 1.5;
+        }
+        .modal-card .scene-features li::before {
+            content: '🌿';
+            position: absolute;
+            left: 0;
+            font-size: 0.7rem;
+        }
+        .modal-card .enter-btn {
+            display: block;
+            width: 100%;
+            margin-top: 1.8em;
+            padding: 0.85em;
+            font-family: 'Georgia', serif;
+            font-size: 1rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: #1a3a1a;
+            background: linear-gradient(90deg, #7ec8e3, #a8e6cf, #7ec8e3);
+            background-size: 200% 100%;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-position 0.4s ease, box-shadow 0.3s ease, transform 0.15s ease;
+            box-shadow: 0 4px 15px rgba(126,200,227,0.3);
+        }
+        .modal-card .enter-btn:hover {
+            background-position: 100% 0;
+            box-shadow: 0 6px 25px rgba(126,200,227,0.5);
+            transform: translateY(-1px);
+        }
+        .modal-card .enter-btn:active {
+            transform: translateY(0);
+        }
+
+        /* Loading Screen */
+        #loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #1a3a1a 0%, #2d5a2d 40%, #3a6a3a 70%, #2d5a2d 100%);
+            transition: opacity 0.8s ease-out, visibility 0.8s ease-out;
+        }
+        #loading-screen.hidden {
+            opacity: 0;
+            visibility: hidden;
+        }
+        #loading-screen .title {
+            font-family: 'Georgia', serif;
+            color: #f0e6cc;
+            font-size: 2.4rem;
+            letter-spacing: 0.15em;
+            margin-bottom: 0.4em;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+        }
+        #loading-screen .subtitle {
+            font-family: 'Georgia', serif;
+            color: #a8c49a;
+            font-size: 1rem;
+            letter-spacing: 0.3em;
+            text-transform: uppercase;
+            margin-bottom: 2.5em;
+        }
+        /* Spinning roof silhouette */
+        .spinner-ring {
+            width: 80px;
+            height: 80px;
+            border: 3px solid rgba(240, 230, 204, 0.15);
+            border-top: 3px solid #f0e6cc;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 2em;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        /* Progress bar */
+        .progress-bar-wrapper {
+            width: 260px;
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 2px;
+            overflow: hidden;
+            margin-bottom: 1em;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #7ec8e3, #f0e6cc);
+            border-radius: 2px;
+            transition: width 0.3s ease;
+        }
+        .loading-text {
+            font-family: 'Georgia', serif;
+            color: rgba(240, 230, 204, 0.6);
+            font-size: 0.8rem;
+            letter-spacing: 0.2em;
+        }
+
+        /* Camera Controls Hint */
+        #camera-controls-hint {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            z-index: 9998;
+            background: rgba(20, 40, 20, 0.92);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(240, 230, 204, 0.15);
+            border-radius: 12px;
+            padding: 16px 20px;
+            min-width: 240px;
+            max-width: 300px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+            opacity: 0;
+            visibility: hidden;
+            transform: translateX(-20px);
+            transition: opacity 0.5s ease, visibility 0.5s ease, transform 0.5s ease;
+        }
+        #camera-controls-hint.visible {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(0);
+        }
+        #camera-controls-hint.dismissed {
+            opacity: 0;
+            visibility: hidden;
+            transform: translateX(-20px);
+            pointer-events: none;
+        }
+        #camera-controls-hint .hint-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+        #camera-controls-hint .hint-title {
+            font-family: 'Georgia', serif;
+            color: #7ec8e3;
+            font-size: 0.7rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+        }
+        #camera-controls-hint .hint-close {
+            background: none;
+            border: none;
+            color: rgba(240, 230, 204, 0.5);
+            font-size: 1.1rem;
+            cursor: pointer;
+            padding: 0 2px;
+            line-height: 1;
+            transition: color 0.2s;
+        }
+        #camera-controls-hint .hint-close:hover {
+            color: #f0e6cc;
+        }
+        #camera-controls-hint .hint-divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(240,230,204,0.2), transparent);
+            margin-bottom: 10px;
+        }
+        #camera-controls-hint .hint-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+        #camera-controls-hint .hint-row:last-child {
+            margin-bottom: 0;
+        }
+        #camera-controls-hint .key-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 28px;
+            height: 24px;
+            padding: 0 6px;
+            background: rgba(126, 200, 227, 0.15);
+            border: 1px solid rgba(126, 200, 227, 0.3);
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            color: #7ec8e3;
+            font-size: 0.75rem;
+            font-weight: bold;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        #camera-controls-hint .key-badge.multi {
+            min-width: auto;
+        }
+        #camera-controls-hint .hint-desc {
+            font-family: 'Georgia', serif;
+            color: rgba(240, 230, 204, 0.75);
+            font-size: 0.72rem;
+            line-height: 1.3;
+        }
+    </style>
     <script src="script/aframe.js"></script>
+    <script src="https://unpkg.com/aframe-environment-component@1.5.0/dist/aframe-environment-component.min.js"></script>
     <script src="script/camera-height-control.js"></script>
     <script src="swimming-pool.js"></script>
+    <script>
+        // Half-moon semicircle component
+        AFRAME.registerComponent('half-moon-shape', {
+            init: function () {
+                var THREE = AFRAME.THREE;
+                // Create a half-disc semicircle using RingGeometry
+                // innerRadius: 0, outerRadius: 4, segments: 64, thetaStart: -PI/2, thetaLength: PI
+                var geometry = new THREE.RingGeometry(0, 4, 64, 1, -Math.PI / 2, Math.PI);
+                var material = new THREE.MeshBasicMaterial({
+                    color: 0xf5f0d6,
+                    emissive: 0xf0ead6,
+                    emissiveIntensity: 2,
+                    side: THREE.DoubleSide,
+                    transparent: true,
+                    opacity: 0.95
+                });
+                var mesh = new THREE.Mesh(geometry, material);
+                this.el.setObject3D('mesh', mesh);
+
+                // Add soft glow ring around the moon
+                var glowGeometry = new THREE.RingGeometry(3.5, 5.5, 64, 1, -Math.PI / 2, Math.PI);
+                var glowMaterial = new THREE.MeshBasicMaterial({
+                    color: 0xf0ead6,
+                    side: THREE.DoubleSide,
+                    transparent: true,
+                    opacity: 0.15
+                });
+                var glowMesh = new THREE.Mesh(glowGeometry, glowMaterial);
+                glowMesh.position.z = -0.01;
+                this.el.setObject3D('glow', glowMesh);
+            }
+        });
+    </script>
 </head>
 <body>
-    <a-scene background="color: #ECECEC" renderer="antialias: true; colorManagement: true;">
+
+    <!-- Info Modal (shows before loading) -->
+    <div id="info-modal">
+        <div class="modal-card">
+            <div class="header-icon">🏯</div>
+            <h1>Korean Hanok</h1>
+            <div class="tagline">Traditional House — 3D Interactive Scene</div>
+            <div class="divider"></div>
+            <div class="detail-row">
+                <span class="detail-label">Name</span>
+                <span class="detail-value">Ayimful Ebenezer Kobina</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Index No.</span>
+                <span class="detail-value">FCM.41.020.037.24</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Class</span>
+                <span class="detail-value">IS 2</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">House</span>
+                <span class="detail-value">Korean Hanok Traditional House</span>
+            </div>
+            <div class="scene-features">
+                <h3>Scene Features</h3>
+                <ul>
+                    <li>Korean Hanok 3D Model</li>
+                    <li>Forest Environment</li>
+                    <li>Swimming Pool</li>
+                    <li>Grass Terrain</li>
+                    <li>Dynamic Lighting</li>
+                    <li>Camera Controls</li>
+                </ul>
+            </div>
+            <button class="enter-btn" id="enter-btn">Enter Scene</button>
+        </div>
+    </div>
+
+    <!-- Loading Screen -->
+    <div id="loading-screen" style="display:none;">
+        <div class="title">Korean Hanok</div>
+        <div class="subtitle">Traditional House</div>
+        <div class="spinner-ring"></div>
+        <div class="progress-bar-wrapper">
+            <div class="progress-bar-fill" id="progress-fill"></div>
+        </div>
+        <div class="loading-text" id="loading-text">Loading scene...</div>
+    </div>
+
+    <!-- Camera Controls Hint -->
+    <div id="camera-controls-hint">
+        <div class="hint-header">
+            <span class="hint-title">🎥 Camera Controls</span>
+            <button class="hint-close" id="hint-close-btn">✕</button>
+        </div>
+        <div class="hint-divider"></div>
+        <div class="hint-row">
+            <span class="key-badge multi">W A S D</span>
+            <span class="hint-desc">Move forward, left, back, right</span>
+        </div>
+        <div class="hint-row">
+            <span class="key-badge multi">🖱️ Drag</span>
+            <span class="hint-desc">Look around (orbit view)</span>
+        </div>
+        <div class="hint-row">
+            <span class="key-badge">Z</span>
+            <span class="hint-desc">Raise camera height (fly up)</span>
+        </div>
+        <div class="hint-row">
+            <span class="key-badge">X</span>
+            <span class="hint-desc">Lower camera height (fly down)</span>
+        </div>
+        <div class="hint-row">
+            <span class="key-badge">R</span>
+            <span class="hint-desc">Reset camera to default height</span>
+        </div>
+    </div>
+
+    <a-scene renderer="antialias: true; colorManagement: true;" background="color: #7ec8e3" id="a-scene">
         <a-assets>
             <a-asset-item id="hanok-model" src="models/a_fusion_korean_house_-_hanok.glb"></a-asset-item>
             <img id="grass-texture" src="texture/gazon_007_Room_Entity_Material_baseColor.jpeg">
         </a-assets>
 
+        <!-- Forest Environment -->
+        <a-entity environment="
+            preset: forest;
+            ground: none;
+            grid: none;
+            playArea: 1.5;
+            area: 500;
+            dressingAmount: 150;
+            dressingColor: #3a6a1a;
+            treeType: lowpoly;
+            treeColor: #2d5a1e;
+            treeMinScale: 4.5;
+            treeMaxScale: 12;
+            fog: false;
+            skyType: none;
+            horizonColor: #7ec8e3;
+            groundColor: #4a7a2a;
+            ambientColor: #88aa66;
+            lighting: none;
+            seed: 42;
+        "></a-entity>
+
+        <!-- Sky (our own, controllable) -->
+        <a-sky id="scene-sky" color="#7ec8e3" material="shader: flat; side: back"></a-sky>
+
+        <!-- Crescent Half Moon (hidden by default, shown at night) -->
+        <a-entity id="moon-entity" position="60 100 -70" visible="false">
+            <!-- Half-moon semicircle shape -->
+            <a-entity half-moon-shape></a-entity>
+        </a-entity>
+
+        <!-- Stars container (populated at runtime) -->
+        <a-entity id="stars-container"></a-entity>
+
         <!-- Floor Plane -->
-        <a-plane position="0 0 -3" rotation="-90 0 0" width="180" height="180" src="#grass-texture" repeat="10 10"></a-plane>
+        <a-plane position="0 0 0" rotation="-90 0 0" width="300" height="300" src="#grass-texture" repeat="15 15"></a-plane>
 
         <!-- Model -->
         <a-entity gltf-model="#hanok-model" position="0 0 -5" scale="3 3 3"></a-entity>
@@ -26,7 +499,7 @@
                   position="-10 4.8  20"
                   rotation="0 90 0"
                   scale="1.5 1.5 1.5"
-                  swimming-pool="width:6; length:12; depth:1.4; chairCount:5; waterOpacity:0.88"
+                  swimming-pool="width:6; length:12; depth:1.4; chairCount:0; chairWidth:3; chairHeight:3; waterOpacity:0.88"
                   pool-ripples="poolWidth:6; poolLength:12; count:20"
                   pool-lane-lines="poolWidth:6; poolLength:12; depth:1.4; lanes:3">
         </a-entity>
@@ -35,8 +508,159 @@
         <a-camera position="10 10 45" look-controls wasd-controls camera-height-control></a-camera>
 
         <!-- Lighting -->
-        <a-light type="ambient" color="#BBB"></a-light>
-        <a-light type="directional" position="2 4 3" intensity="1.5"></a-light>
+        <a-light type="ambient" color="#cce8ff" intensity="0.45"></a-light>
+        <a-light type="directional" color="#fff9ee" intensity="1.1" position="10 20 8" cast-shadow="true" shadow-camera-automatic="true"></a-light>
+        <a-light type="directional" color="#aaddff" intensity="0.3" position="-5 8 -10"></a-light>
     </a-scene>
+
+    <script>
+        (function () {
+            var THREE = AFRAME.THREE;
+            var infoModal = document.getElementById('info-modal');
+            var loadingScreen = document.getElementById('loading-screen');
+            var enterBtn = document.getElementById('enter-btn');
+            var progressFill = document.getElementById('progress-fill');
+            var loadingText = document.getElementById('loading-text');
+            var cameraHint = document.getElementById('camera-controls-hint');
+            var hintCloseBtn = document.getElementById('hint-close-btn');
+            var scene = document.querySelector('a-scene');
+            var progress = 0;
+            var progressInterval;
+            var autoDismissTimer;
+
+            // When user clicks "Enter Scene", hide modal and start loading
+            enterBtn.addEventListener('click', function () {
+                infoModal.classList.add('hidden');
+                loadingScreen.style.display = 'flex';
+
+                // Simulate progress while assets load
+                progressInterval = setInterval(function () {
+                    if (progress < 90) {
+                        progress += Math.random() * 8 + 2;
+                        if (progress > 90) progress = 90;
+                        progressFill.style.width = Math.round(progress) + '%';
+                    }
+                }, 300);
+            });
+
+            // Fade out loading screen when scene is fully loaded, then show camera hint
+            scene.addEventListener('loaded', function () {
+                clearInterval(progressInterval);
+                progressFill.style.width = '100%';
+                loadingText.textContent = 'Welcome';
+                setTimeout(function () {
+                    loadingScreen.classList.add('hidden');
+                    // Show camera controls hint after loading completes
+                    setTimeout(function () {
+                        cameraHint.classList.add('visible');
+                        // Auto-dismiss after 10 seconds
+                        autoDismissTimer = setTimeout(function () {
+                            cameraHint.classList.add('dismissed');
+                        }, 10000);
+                    }, 500);
+                }, 400);
+            });
+
+            // Close button dismisses hint
+            hintCloseBtn.addEventListener('click', function () {
+                clearTimeout(autoDismissTimer);
+                cameraHint.classList.add('dismissed');
+            });
+
+            // Auto day/night based on current time
+            // 5pm (17:00) or later = night, before 5pm = day
+            var currentHour = new Date().getHours();
+            var isNight = currentHour >= 17;
+            console.log('Current hour:', currentHour, '-> isNight:', isNight);
+
+            var starsGenerated = false;
+
+            // Generate random stars as a point cloud
+            function generateStars() {
+                if (starsGenerated) return;
+                starsGenerated = true;
+
+                var starCount = 800;
+                var positions = new Float32Array(starCount * 3);
+                var radius = 180;
+
+                for (var i = 0; i < starCount; i++) {
+                    var phi = Math.acos(2 * Math.random() - 1);
+                    var theta = Math.random() * Math.PI * 2;
+                    var x = radius * Math.sin(phi) * Math.cos(theta);
+                    var y = Math.abs(radius * Math.cos(phi));
+                    var z = radius * Math.sin(phi) * Math.sin(theta);
+                    positions[i * 3] = x;
+                    positions[i * 3 + 1] = y;
+                    positions[i * 3 + 2] = z;
+                }
+
+                var geometry = new THREE.BufferGeometry();
+                geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+                var material = new THREE.PointsMaterial({
+                    color: 0xffffff,
+                    size: 0.8,
+                    sizeAttenuation: true,
+                    transparent: true,
+                    opacity: isNight ? 1 : 0
+                });
+
+                var starsPoints = new THREE.Points(geometry, material);
+                starsPoints.name = 'stars-point-cloud';
+
+                var container = document.getElementById('stars-container');
+                container.setObject3D('mesh', starsPoints);
+            }
+
+            // Apply day/night based on time
+            function applyDayNight(night) {
+                generateStars();
+
+                var skyEl = document.getElementById('scene-sky');
+                var moonEl = document.getElementById('moon-entity');
+                var container = document.getElementById('stars-container');
+                var starsMesh = container.getObject3D('mesh');
+                var lights = scene.querySelectorAll('a-light');
+
+                if (night) {
+                    // Night mode
+                    skyEl.setAttribute('material', 'color', '#0f1430');
+                    scene.setAttribute('background', 'color', '#0f1430');
+                    if (lights[0]) lights[0].setAttribute('color', '#263060');
+                    if (lights[1]) {
+                        lights[1].setAttribute('color', '#4d598c');
+                        lights[1].setAttribute('intensity', '0.25');
+                    }
+                    if (lights[2]) lights[2].setAttribute('intensity', '0.08');
+                } else {
+                    // Day mode
+                    skyEl.setAttribute('material', 'color', '#7ec8e3');
+                    scene.setAttribute('background', 'color', '#7ec8e3');
+                    if (lights[0]) lights[0].setAttribute('color', '#cce8ff');
+                    if (lights[1]) {
+                        lights[1].setAttribute('color', '#fff9ee');
+                        lights[1].setAttribute('intensity', '1.1');
+                    }
+                    if (lights[2]) lights[2].setAttribute('intensity', '0.3');
+                }
+
+                // Toggle moon
+                if (moonEl) moonEl.setAttribute('visible', night);
+
+                // Toggle stars
+                if (starsMesh) {
+                    starsMesh.material.opacity = night ? 1 : 0;
+                }
+            }
+
+            // Apply after scene loads
+            scene.addEventListener('loaded', function () {
+                setTimeout(function () {
+                    applyDayNight(isNight);
+                }, 2000);
+            });
+        })();
+    </script>
 </body>
 </html>

@@ -109,50 +109,47 @@ const WaterShader = {
 // ─────────────────────────────────────────────
 //  LOUNGE CHAIR — photo style: flat slatted, pale fabric
 // ─────────────────────────────────────────────
-function buildLoungeChair(){
+function buildLoungeChair(wScale = 3, hScale = 3){
   const g = new THREE.Group();
   const frameMat = new THREE.MeshStandardMaterial({color: 0xc8c0b0, roughness: 0.5, metalness: 0.5});
   const cushMat  = new THREE.MeshStandardMaterial({color: 0xf2ede0, roughness: 0.85});
 
-  // Scale factor to match house model (3x)
-  const scale = 3;
-
   // Bed frame
-  const bed = new THREE.Mesh(new THREE.BoxGeometry(0.62 * scale, 0.04 * scale, 1.9 * scale), frameMat);
-  bed.position.set(0, 0.19 * scale, 0);
+  const bed = new THREE.Mesh(new THREE.BoxGeometry(0.62 * wScale, 0.04 * hScale, 1.9 * wScale), frameMat);
+  bed.position.set(0, 0.19 * hScale, 0);
   g.add(bed);
 
   // 5 cushion slats
   for(let i = 0; i < 5; i++){
-    const slat = new THREE.Mesh(new THREE.BoxGeometry(0.56 * scale, 0.065 * scale, 0.3 * scale), cushMat);
-    slat.position.set(0, 0.235 * scale, (-0.74 + i * 0.37) * scale);
+    const slat = new THREE.Mesh(new THREE.BoxGeometry(0.56 * wScale, 0.065 * hScale, 0.3 * wScale), cushMat);
+    slat.position.set(0, 0.235 * hScale, (-0.74 + i * 0.37) * wScale);
     g.add(slat);
   }
 
   // Head section raised
-  const head = new THREE.Mesh(new THREE.BoxGeometry(0.58 * scale, 0.065 * scale, 0.36 * scale), cushMat);
-  head.position.set(0, 0.27 * scale, -0.76 * scale);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.58 * wScale, 0.065 * hScale, 0.36 * wScale), cushMat);
+  head.position.set(0, 0.27 * hScale, -0.76 * wScale);
   head.rotation.x = -0.42;
   g.add(head);
 
   // Side rails
   [-0.31, 0.31].forEach(x => {
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.025 * scale, 0.03 * scale, 1.92 * scale), frameMat);
-    rail.position.set(x * scale, 0.22 * scale, 0);
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.025 * wScale, 0.03 * hScale, 1.92 * wScale), frameMat);
+    rail.position.set(x * wScale, 0.22 * hScale, 0);
     g.add(rail);
   });
 
   // 4 legs
   [[0.27, 0.86], [0.27, -0.86], [-0.27, 0.86], [-0.27, -0.86]].forEach(([x, z]) => {
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.013 * scale, 0.013 * scale, 0.22 * scale, 6), frameMat);
-    leg.position.set(x * scale, 0.11 * scale, z * scale);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.013 * wScale, 0.013 * wScale, 0.22 * hScale, 6), frameMat);
+    leg.position.set(x * wScale, 0.11 * hScale, z * wScale);
     g.add(leg);
   });
 
   // Foot crossbar
-  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.011 * scale, 0.011 * scale, 0.62 * scale, 6), frameMat);
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.011 * wScale, 0.011 * wScale, 0.62 * wScale, 6), frameMat);
   bar.rotation.z = Math.PI / 2;
-  bar.position.set(0, 0.11 * scale, 0.87 * scale);
+  bar.position.set(0, 0.11 * hScale, 0.87 * wScale);
   g.add(bar);
 
   g.castShadow = true;
@@ -183,6 +180,8 @@ AFRAME.registerComponent('swimming-pool', {
     length:       { type: 'number',  default: 12.0 },
     depth:        { type: 'number',  default: 1.5  },
     chairCount:   { type: 'number',  default: 5    },
+    chairWidth:   { type: 'number',  default: 3.0  },
+    chairHeight:  { type: 'number',  default: 3.0  },
     waterOpacity: { type: 'number',  default: 0.88 },
     glowColor:    { type: 'color',   default: '#00aaff' },
   },
@@ -322,28 +321,18 @@ AFRAME.registerComponent('swimming-pool', {
     });
 
     // ── 5. LOUNGE CHAIRS — ROW ALONG BOTH LONG SIDES ─────────────
-    const {chairCount: CC} = this.data;
+    const {chairCount: CC, chairWidth: CW, chairHeight: CH} = this.data;
     const spacing = L / (CC + 0.4);
     const dist = W / 2 + 0.5;
 
     [-1, 1].forEach(side => {
       for(let i = 0; i < CC; i++){
-        const chair = buildLoungeChair();
+        const chair = buildLoungeChair(CW, CH);
         const zPos = -L / 2 + spacing * (i + 0.7);
         chair.position.set(side * dist, 0, zPos);
         chair.rotation.y = side === 1 ? -Math.PI / 2 : Math.PI / 2;
         this.chairGroups.push(chair);
         root.add(chair);
-
-        // Towel colour accent on every other chair
-        if(i % 2 === 0){
-          const towelMat = new THREE.MeshStandardMaterial({
-            color: [0xc83232, 0x3264c8, 0x32c864][i % 3], roughness: 0.9
-          });
-          const towel = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.012, 0.7), towelMat);
-          towel.position.set(side * dist, 0.29, zPos);
-          root.add(towel);
-        }
       }
     });
 
